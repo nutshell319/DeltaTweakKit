@@ -288,7 +288,8 @@ namespace DeltaTweakKit
                 try
                 {
                     var b = IccBackupStore.Load(IccBackupPath);
-                    string prev = string.IsNullOrEmpty(b.PreviousDefault) ? "无" : b.PreviousDefault;
+                    string prev = string.IsNullOrEmpty(b.PreviousEffective)
+                        ? "无" : Path.GetFileName(b.PreviousEffective);
                     iccStatusLabel.Text = "⚠ 已由本工具应用: " + b.AppliedProfile + "（原始: " + prev + "）";
                 }
                 catch
@@ -301,19 +302,14 @@ namespace DeltaTweakKit
 
             string current;
             int err;
-            if (IccOps.TryGetDefaultProfile(PrimaryDevice(), out current, out err))
+            if (IccOps.TryGetEffectiveProfile(out current, out err))
             {
-                iccStatusLabel.Text = "当前默认 ICC: " + current + "（未修改）";
-                iccStatusLabel.ForeColor = Color.DarkGreen;
-            }
-            else if (err == 2)
-            {
-                iccStatusLabel.Text = "当前未指定默认 ICC（系统按 sRGB 处理）";
+                iccStatusLabel.Text = "当前生效 ICC: " + Path.GetFileName(current) + "（未修改）";
                 iccStatusLabel.ForeColor = Color.DarkGreen;
             }
             else
             {
-                iccStatusLabel.Text = "读取默认 ICC 失败（错误码 " + err + "）";
+                iccStatusLabel.Text = "读取当前 ICC 失败（错误码 " + err + "）";
                 iccStatusLabel.ForeColor = Color.DarkRed;
             }
         }
@@ -349,17 +345,25 @@ namespace DeltaTweakKit
             {
                 var backup = IccOps.CreateBackup(PrimaryDevice(), path);
                 IccBackupStore.Save(IccBackupPath, backup);
-                Log("原始默认 ICC 已备份: " + (string.IsNullOrEmpty(backup.PreviousDefault) ? "无" : backup.PreviousDefault));
+                Log("原始生效 ICC 已备份: " + (string.IsNullOrEmpty(backup.PreviousEffective)
+                    ? "无" : Path.GetFileName(backup.PreviousEffective)));
 
                 IccOps.Apply(backup, path);
-                Log("已应用 ICC: " + backup.AppliedProfile);
-                MessageBox.Show("ICC 已应用，立即生效。\n游戏已开请重开游戏。", "完成",
+                // Apply 会回填实际生效的设备名与范围，必须重新落盘，否则恢复时拿不到正确信息。
+                IccBackupStore.Save(IccBackupPath, backup);
+                Log("已应用 ICC: " + backup.AppliedProfile + "（设备: " + backup.DeviceName + "）");
+
+                MessageBox.Show("ICC 已应用并已生效。\n游戏已开请重开游戏。", "完成",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
                 Log("应用 ICC 失败: " + ex.Message);
-                MessageBox.Show("应用 ICC 失败: " + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                bool stillApplied = IccOps.IsEffectiveProfile(Path.GetFileName(path));
+                if (!stillApplied && File.Exists(IccBackupPath)) File.Delete(IccBackupPath);
+                string msg = "应用 ICC 失败: " + ex.Message;
+                if (stillApplied) msg += "\n\n该配置文件仍在生效，请点「一键恢复ICC」还原。";
+                MessageBox.Show(msg, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             RefreshIccState();
         }
@@ -374,7 +378,8 @@ namespace DeltaTweakKit
                 var backup = IccBackupStore.Load(IccBackupPath);
                 IccOps.Restore(backup);
                 File.Delete(IccBackupPath);
-                Log("已恢复原始默认 ICC: " + (string.IsNullOrEmpty(backup.PreviousDefault) ? "系统默认" : backup.PreviousDefault));
+                Log("已恢复原始 ICC: " + (string.IsNullOrEmpty(backup.PreviousEffective)
+                    ? "系统默认" : Path.GetFileName(backup.PreviousEffective)));
                 MessageBox.Show("已恢复，立即生效。", "完成",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             }

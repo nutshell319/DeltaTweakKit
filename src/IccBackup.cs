@@ -10,7 +10,10 @@ namespace DeltaTweakKit
     {
         [DataMember] public string DeviceName;
         [DataMember] public string PreviousDefault;
+        [DataMember] public string PreviousEffective;
         [DataMember] public string AppliedProfile;
+        [DataMember] public string Method;
+        [DataMember] public int Scope;
         [DataMember] public bool CopiedByUs;
         [DataMember] public string Timestamp;
     }
