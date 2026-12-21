@@ -300,14 +300,20 @@ namespace DeltaTweakKit
             }
 
             string current;
-            if (IccOps.TryGetDefaultProfile(PrimaryDevice(), out current))
+            int err;
+            if (IccOps.TryGetDefaultProfile(PrimaryDevice(), out current, out err))
             {
                 iccStatusLabel.Text = "当前默认 ICC: " + current + "（未修改）";
                 iccStatusLabel.ForeColor = Color.DarkGreen;
             }
+            else if (err == 2)
+            {
+                iccStatusLabel.Text = "当前未指定默认 ICC（系统按 sRGB 处理）";
+                iccStatusLabel.ForeColor = Color.DarkGreen;
+            }
             else
             {
-                iccStatusLabel.Text = "当前默认 ICC: 读取失败（设备 " + PrimaryDevice() + "）";
+                iccStatusLabel.Text = "读取默认 ICC 失败（错误码 " + err + "）";
                 iccStatusLabel.ForeColor = Color.DarkRed;
             }
         }

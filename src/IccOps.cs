@@ -46,14 +46,27 @@ namespace DeltaTweakKit
 
         public static bool TryGetDefaultProfile(string deviceName, out string profileName)
         {
+            int win32Error;
+            return TryGetDefaultProfile(deviceName, out profileName, out win32Error);
+        }
+
+        public static bool TryGetDefaultProfile(string deviceName, out string profileName, out int win32Error)
+        {
             profileName = "";
             uint cb;
             if (!WcsGetDefaultColorProfileSize(SCOPE_CURRENT_USER, deviceName, CPT_ICC, CPST_NONE, 0, out cb))
+            {
+                win32Error = Marshal.GetLastWin32Error();
                 return false;
-            if (cb == 0) return false;
+            }
+            if (cb == 0) { win32Error = 2; return false; }
             var sb = new StringBuilder((int)(cb / 2) + 1);
             if (!WcsGetDefaultColorProfile(SCOPE_CURRENT_USER, deviceName, CPT_ICC, CPST_NONE, 0, cb, sb))
+            {
+                win32Error = Marshal.GetLastWin32Error();
                 return false;
+            }
+            win32Error = 0;
             profileName = sb.ToString();
             return true;
         }
