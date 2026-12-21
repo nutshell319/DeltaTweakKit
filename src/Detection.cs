@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Management;
 
-namespace GPUNameSwitch
+namespace DeltaTweakKit
 {
     public class GpuInfo
     {

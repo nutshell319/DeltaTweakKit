@@ -4,7 +4,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32;
 
-namespace GPUNameSwitch
+namespace DeltaTweakKit
 {
     public static class Privileges
     {

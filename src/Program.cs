@@ -1,7 +1,7 @@
 using System;
 using System.Windows.Forms;
 
-namespace GPUNameSwitch
+namespace DeltaTweakKit
 {
     static class Program
     {

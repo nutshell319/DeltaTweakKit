@@ -1,5 +1,5 @@
 using System;
-using GPUNameSwitch;
+using DeltaTweakKit;
 
 static class DetectSmoke
 {
