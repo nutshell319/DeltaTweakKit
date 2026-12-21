@@ -1,0 +1,4 @@
+*.exe
+*.dll
+backup.json
+gui_smoke.png
