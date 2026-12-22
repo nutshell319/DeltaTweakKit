@@ -8,6 +8,7 @@
 /// </remarks>
 /// <remarks>
 /// 版本变更记录：
+/// 2026-12-22  DeltaTweakKit项目组  下拉框改为自绘，修复高缩放下首字符被左边界裁切
 /// 2026-12-22  DeltaTweakKit项目组  新增 AppIcon，窗口标题栏改用内嵌的应用图标
 /// 2026-12-22  DeltaTweakKit项目组  按钮样式改接 RoundButton，圆角改由控件自绘抗锯齿
 /// 2026-12-22  DeltaTweakKit项目组  初始版本，界面美化时新增，替代各窗体里零散的默认灰色样式
@@ -28,6 +29,7 @@ namespace DeltaTweakKit
     /// </remarks>
     /// <remarks>
     /// 本类变更记录：
+    /// 2026-12-22  DeltaTweakKit项目组  新增 ComboTextIndent 常量与 DrawComboItem 方法，StyleCombo 改为自绘下拉项
     /// 2026-12-22  DeltaTweakKit项目组  新增 AppIcon 字段与 LoadAppIcon 方法
     /// 2026-12-22  DeltaTweakKit项目组  按钮样式方法改接 RoundButton；移除 ApplyRoundedRegion，新增 ResolveBackdrop
     /// 2026-12-22  DeltaTweakKit项目组  初始版本
@@ -159,6 +161,15 @@ namespace DeltaTweakKit
         /// 进度条未填充部分的底色
         /// </summary>
         public static readonly Color TrackFill = ColorTranslator.FromHtml("#e8ecf3");
+
+        /// <summary>
+        /// 下拉框文本的左侧内缩量（像素）
+        /// </summary>
+        /// <remarks>
+        /// 6 像素：既让文字离左边界有一眼能看出的间距，又不会让下拉框显得空。
+        /// 取值小于 4 时在高缩放下仍会被边界吃掉一点笔画
+        /// </remarks>
+        private const int ComboTextIndent = 6;
 
         /// <summary>
         /// 按指定字号与样式创建界面字体
@@ -332,11 +343,16 @@ namespace DeltaTweakKit
         }
 
         /// <summary>
-        /// 统一下拉框的底色与文字色
+        /// 统一下拉框的底色、文字色与文本起始位置
         /// </summary>
         /// <param name="combo">要设置样式的下拉框</param>
         /// <remarks>
+        /// 文本改成自绘而不是交给系统画：FlatStyle.Flat 的下拉框在 125% 缩放下会把文字贴到控件左边界上，
+        /// 首字符的左竖被边界裁掉一截，「NVIDIA」看着像「VIDIA」。自绘时文本统一内缩
+        /// <see cref="ComboTextIndent"/> 像素，起始位置不再依赖系统的边距实现
+        ///
         /// 本方法变更记录：
+        /// 2026-12-22  DeltaTweakKit项目组  改为自绘，修复 Flat 样式下首字符被左边界裁切的问题
         /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static void StyleCombo(ComboBox combo)
@@ -344,6 +360,45 @@ namespace DeltaTweakKit
             combo.FlatStyle = FlatStyle.Flat;
             combo.BackColor = FieldFill;
             combo.ForeColor = Text;
+            combo.DrawMode = DrawMode.OwnerDrawFixed;
+            combo.DrawItem += DrawComboItem;
+        }
+
+        /// <summary>
+        /// 绘制下拉框的一项，收起时的当前项与展开后的列表项都走这里
+        /// </summary>
+        /// <param name="sender">下拉框</param>
+        /// <param name="e">绘制参数</param>
+        /// <remarks>
+        /// 收起状态要按普通配色画：系统在这时也会带上 Selected 标志，
+        /// 直接按高亮处理的话，控件一拿到焦点当前项就变成蓝底白字，看起来像被选中
+        ///
+        /// 本方法变更记录：
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
+        /// </remarks>
+        private static void DrawComboItem(object sender, DrawItemEventArgs e)
+        {
+            if (e.Index < 0) return;
+
+            var combo = (ComboBox)sender;
+            object item = combo.Items[e.Index];
+            if (item == null) return;
+
+            bool editing = (e.State & DrawItemState.ComboBoxEdit) != 0;
+            bool highlighted = !editing && (e.State & DrawItemState.Selected) != 0;
+
+            Color back = highlighted ? Primary : FieldFill;
+            Color fore = highlighted ? TextOnPrimary : Text;
+
+            using (var brush = new SolidBrush(back))
+            {
+                e.Graphics.FillRectangle(brush, e.Bounds);
+            }
+
+            var textBounds = new Rectangle(e.Bounds.X + ComboTextIndent, e.Bounds.Y,
+                e.Bounds.Width - ComboTextIndent, e.Bounds.Height);
+            TextRenderer.DrawText(e.Graphics, item.ToString(), combo.Font, textBounds, fore,
+                TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         }
 
         /// <summary>
