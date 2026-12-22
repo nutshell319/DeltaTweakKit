@@ -1,6 +1,8 @@
 *.exe
 *.dll
 backup.json
+icc_backup.json
+memory_exclude.txt
 gui_smoke.png
 gui_render.png
 memory_smoke.log

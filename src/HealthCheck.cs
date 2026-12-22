@@ -9,6 +9,7 @@
 /// </remarks>
 /// <remarks>
 /// 版本变更记录：
+/// 2026-12-22  DeltaTweakKit项目组  体检扩到十四项，新增流式重载、汇总与报告导出
 /// 2026-12-22  DeltaTweakKit项目组  初始版本，完成三项只读检测与结果分级
 /// </remarks>
 using System;
@@ -16,6 +17,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Management;
+using System.Text;
 using Microsoft.Win32;
 
 namespace DeltaTweakKit
@@ -64,6 +66,36 @@ namespace DeltaTweakKit
         /// 给用户看的结论说明，不含项目名前缀
         /// </summary>
         public string Text;
+    }
+
+    /// <summary>
+    /// 一次体检的汇总计数
+    /// </summary>
+    /// <remarks>
+    /// 本类变更记录：
+    /// 2026-12-22  DeltaTweakKit项目组  初始版本
+    /// </remarks>
+    public class HealthSummary
+    {
+        /// <summary>
+        /// 已检测且未发现问题的项数
+        /// </summary>
+        public int Ok;
+
+        /// <summary>
+        /// 已检测且发现问题的项数
+        /// </summary>
+        public int Warn;
+
+        /// <summary>
+        /// 本机无法检测的项数
+        /// </summary>
+        public int Unknown;
+
+        /// <summary>
+        /// 总项数
+        /// </summary>
+        public int Total;
     }
 
     /// <summary>
@@ -156,10 +188,12 @@ namespace DeltaTweakKit
     /// </summary>
     /// <remarks>
     /// 采集（读注册表、读 WMI、调用 nvidia-smi）与判定分开：
-    /// 判定方法只接收内存里的数据，可以脱离真实机器做单元测试
+    /// 判定方法只接收内存里的数据，可以脱离真实机器做单元测试。
+    /// 补充检测项在 <see cref="HealthCheckExtra"/> 里，由本类的 RunAll 统一串起来
     /// </remarks>
     /// <remarks>
     /// 本类变更记录：
+    /// 2026-12-22  DeltaTweakKit项目组  RunAll 改为串接 HealthCheckExtra 的十一项，新增流式重载、Summarize 与 FormatReport
     /// 2026-12-22  DeltaTweakKit项目组  初始版本
     /// </remarks>
     public static class HealthCheck
@@ -226,18 +260,122 @@ namespace DeltaTweakKit
         /// <summary>
         /// 依次执行全部体检项
         /// </summary>
-        /// <returns>三项体检结论，顺序固定为 VC++ 运行库、内存频率、PCIe 链路；任何一项抛异常都不会影响其他项</returns>
+        /// <returns>十四项体检结论，顺序固定；任何一项抛异常都不会影响其他项</returns>
         /// <remarks>
         /// 本方法变更记录：
+        /// 2026-12-22  DeltaTweakKit项目组  改接流式重载，覆盖 HealthCheckExtra 的十一项
         /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static IList<HealthItem> RunAll()
         {
             var items = new List<HealthItem>();
-            items.Add(SafeRun(TitleVcRedist, CheckVcRedist));
-            items.Add(SafeRun(TitleMemory, CheckMemorySpeed));
-            items.Add(SafeRun(TitlePcie, CheckPcieLink));
+            RunAll(delegate(HealthItem item) { items.Add(item); });
             return items;
+        }
+
+        /// <summary>
+        /// 依次执行全部体检项，每出一项就回调一次
+        /// </summary>
+        /// <param name="onItem">每项结论的回调，不能为 null</param>
+        /// <exception cref="ArgumentNullException">onItem 为 null 时抛出</exception>
+        /// <remarks>
+        /// 逐项回调而不是等全部跑完再返回：体检里有几项要跑 WMI 查询与外部进程，
+        /// 全部跑完可能要几秒，边跑边显示才能让用户看到进度
+        ///
+        /// 本方法变更记录：
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
+        /// </remarks>
+        public static void RunAll(Action<HealthItem> onItem)
+        {
+            if (onItem == null) throw new ArgumentNullException("onItem");
+
+            Emit(onItem, HealthCheckExtra.TitleGpuDriver, HealthCheckExtra.CheckGpuDriver);
+            Emit(onItem, TitlePcie, CheckPcieLink);
+            Emit(onItem, HealthCheckExtra.TitleDisplayMode, HealthCheckExtra.CheckDisplayMode);
+            Emit(onItem, TitleMemory, CheckMemorySpeed);
+            Emit(onItem, HealthCheckExtra.TitleMemoryModules, HealthCheckExtra.CheckMemoryModules);
+            Emit(onItem, HealthCheckExtra.TitleDiskSpace, HealthCheckExtra.CheckDiskSpace);
+            Emit(onItem, HealthCheckExtra.TitlePageFile, HealthCheckExtra.CheckPageFile);
+            Emit(onItem, HealthCheckExtra.TitlePowerPlan, HealthCheckExtra.CheckPowerPlan);
+            Emit(onItem, HealthCheckExtra.TitleGpuScheduling, HealthCheckExtra.CheckGpuScheduling);
+            Emit(onItem, HealthCheckExtra.TitleGameMode, HealthCheckExtra.CheckGameMode);
+            Emit(onItem, TitleVcRedist, CheckVcRedist);
+            Emit(onItem, HealthCheckExtra.TitleStartup, HealthCheckExtra.CheckStartup);
+            Emit(onItem, HealthCheckExtra.TitleWindowsUpdate, HealthCheckExtra.CheckWindowsUpdate);
+            Emit(onItem, HealthCheckExtra.TitleDiskHealth, HealthCheckExtra.CheckDiskHealth);
+        }
+
+        /// <summary>
+        /// 统计各分级的项数
+        /// </summary>
+        /// <param name="items">体检结论，允许为 null 或空集合</param>
+        /// <returns>汇总计数；items 为 null 或空集合时各项均为 0</returns>
+        /// <remarks>
+        /// 本方法变更记录：
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
+        /// </remarks>
+        public static HealthSummary Summarize(IList<HealthItem> items)
+        {
+            var summary = new HealthSummary();
+            if (items == null) return summary;
+
+            foreach (var item in items)
+            {
+                if (item == null) continue;
+                summary.Total++;
+                if (item.Level == HealthLevel.Ok) summary.Ok++;
+                else if (item.Level == HealthLevel.Warn) summary.Warn++;
+                else summary.Unknown++;
+            }
+            return summary;
+        }
+
+        /// <summary>
+        /// 把一次体检结果排成可导出、可复制的纯文本报告
+        /// </summary>
+        /// <param name="items">体检结论，允许为 null 或空集合</param>
+        /// <param name="time">体检时间</param>
+        /// <returns>报告全文；items 为空时只含标题与时间</returns>
+        /// <remarks>
+        /// 本方法变更记录：
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
+        /// </remarks>
+        public static string FormatReport(IList<HealthItem> items, DateTime time)
+        {
+            var summary = Summarize(items);
+            var builder = new StringBuilder();
+            builder.AppendLine("DeltaTweakKit 系统体检报告");
+            builder.AppendLine("生成时间：" + time.ToString("yyyy-MM-dd HH:mm:ss"));
+            builder.AppendLine("结果：正常 " + summary.Ok + " 项，异常 " + summary.Warn
+                + " 项，无法检测 " + summary.Unknown + " 项");
+            builder.AppendLine("说明：本次体检只读取信息，未修改任何设置。");
+            builder.AppendLine();
+
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+                    if (item == null) continue;
+                    builder.AppendLine(FormatLine(item));
+                }
+            }
+
+            return builder.ToString();
+        }
+
+        /// <summary>
+        /// 执行一项检测并把结论交给回调
+        /// </summary>
+        /// <param name="onItem">结论回调</param>
+        /// <param name="title">检测项名称</param>
+        /// <param name="check">检测方法</param>
+        /// <remarks>
+        /// 本方法变更记录：
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
+        /// </remarks>
+        private static void Emit(Action<HealthItem> onItem, string title, Func<HealthItem> check)
+        {
+            onItem(SafeRun(title, check));
         }
 
         /// <summary>

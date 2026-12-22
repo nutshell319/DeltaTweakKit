@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 
@@ -29,7 +30,19 @@ namespace DeltaTweakKit
         public long TotalBytes;
         public long AvailBytes;
 
+        /// <summary>
+        /// 提交上限（物理内存 + 页面文件），也就是任务管理器里的「虚拟内存」总量
+        /// </summary>
+        public long TotalPageFileBytes;
+
+        /// <summary>
+        /// 还能提交的虚拟内存量
+        /// </summary>
+        public long AvailPageFileBytes;
+
         public long UsedBytes { get { return TotalBytes - AvailBytes; } }
+
+        public long UsedPageFileBytes { get { return TotalPageFileBytes - AvailPageFileBytes; } }
     }
 
     public static class MemoryOps
@@ -51,6 +64,9 @@ namespace DeltaTweakKit
         private const uint TokenQuery = 0x0008;
         private const uint SePrivilegeEnabled = 0x00000002;
         private const int ErrorNotAllAssigned = 1300;
+
+        private const uint ProcessSetQuota = 0x0100;
+        private const uint ProcessQueryInformation = 0x0400;
 
         private const string PrivilegeProfileSingleProcess = "SeProfileSingleProcessPrivilege";
         private const string PrivilegeIncreaseQuota = "SeIncreaseQuotaPrivilege";
@@ -124,6 +140,13 @@ namespace DeltaTweakKit
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool CloseHandle(IntPtr handle);
 
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint desiredAccess, bool inheritHandle, int processId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetProcessWorkingSetSize(IntPtr processHandle,
+            IntPtr minimumWorkingSetSize, IntPtr maximumWorkingSetSize);
+
         [DllImport("advapi32.dll", SetLastError = true)]
         private static extern bool OpenProcessToken(IntPtr processHandle, uint desiredAccess,
             out IntPtr tokenHandle);
@@ -165,7 +188,28 @@ namespace DeltaTweakKit
 
         public static bool IsDefaultChecked(MemoryArea area)
         {
-            return area == MemoryArea.WorkingSet || area == MemoryArea.StandbyList;
+            // 低优先级备用列表与「备用列表」作用重叠，默认只留更彻底的那项
+            return area != MemoryArea.StandbyListLowPriority;
+        }
+
+        /// <summary>
+        /// 清理项的通俗说明，给界面上看不懂术语的用户看
+        /// </summary>
+        /// <param name="area">清理项</param>
+        /// <returns>一句话说明该清理项释放的是什么内存；未知清理项返回 null</returns>
+        public static string GetAreaDescription(MemoryArea area)
+        {
+            switch (area)
+            {
+                case MemoryArea.WorkingSet: return "让所有程序释放暂时用不到的内存";
+                case MemoryArea.StandbyList: return "清空已关闭程序留下的缓存页，腾内存最有效";
+                case MemoryArea.StandbyListLowPriority: return "只清最不常用的缓存页，效果温和";
+                case MemoryArea.ModifiedPageList: return "把还没写进硬盘的内存页先写回硬盘";
+                case MemoryArea.ModifiedFileCache: return "收缩系统文件缓存占用的内存";
+                case MemoryArea.RegistryCache: return "把注册表缓存刷出内存";
+                case MemoryArea.CombinedPageList: return "清理内存页合并列表";
+                default: return null;
+            }
         }
 
         public static MemorySnapshot ReadMemory()
@@ -178,6 +222,8 @@ namespace DeltaTweakKit
             {
                 snapshot.TotalBytes = (long)status.TotalPhys;
                 snapshot.AvailBytes = (long)status.AvailPhys;
+                snapshot.TotalPageFileBytes = (long)status.TotalPageFile;
+                snapshot.AvailPageFileBytes = (long)status.AvailPageFile;
             }
             return snapshot;
         }
@@ -257,6 +303,130 @@ namespace DeltaTweakKit
             {
                 return MakeResult(area, unchecked((int)0xC0000001), ex.Message);
             }
+        }
+
+        /// <summary>
+        /// 当前正在运行的进程名列表（不含 .exe 扩展名），去重并按名称排序
+        /// </summary>
+        /// <returns>进程名列表；读取失败的进程直接跳过，不影响其余进程</returns>
+        public static IList<string> GetRunningProcessNames()
+        {
+            var names = new List<string>();
+            foreach (var process in Process.GetProcesses())
+            {
+                try
+                {
+                    names.Add(process.ProcessName);
+                }
+                catch
+                {
+                    // 进程在枚举过程中退出时会抛异常，属正常情况，跳过即可
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+            }
+
+            names.Sort(StringComparer.OrdinalIgnoreCase);
+
+            var result = new List<string>();
+            string last = null;
+            foreach (var name in names)
+            {
+                if (!string.Equals(name, last, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Add(name);
+                    last = name;
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// 执行一项清理；清理「工作集」且有排除名单时改为逐个进程收缩，跳过名单里的进程
+        /// </summary>
+        /// <param name="area">清理项</param>
+        /// <param name="excludedProcesses">不处理的进程名列表，可为 null 或空</param>
+        /// <returns>清理结果；排除名单为空时与 <see cref="Clean(MemoryArea)"/> 行为一致</returns>
+        public static MemoryAreaResult Clean(MemoryArea area, IList<string> excludedProcesses)
+        {
+            if (area == MemoryArea.WorkingSet && excludedProcesses != null && excludedProcesses.Count > 0)
+                return CleanWorkingSetExcept(excludedProcesses);
+            return Clean(area);
+        }
+
+        /// <summary>
+        /// 逐个进程收缩工作集，跳过排除名单里的进程
+        /// </summary>
+        /// <param name="excludedProcesses">不处理的进程名列表，大小写不敏感</param>
+        /// <returns>清理结果，Detail 里给出已处理、已跳过与无权限的进程数量</returns>
+        /// <remarks>
+        /// 系统级的「清空工作集」命令会连排除名单里的进程一起处理，无法跳过，
+        /// 所以有排除名单时必须改成按进程单独收缩
+        /// </remarks>
+        private static MemoryAreaResult CleanWorkingSetExcept(IList<string> excludedProcesses)
+        {
+            int win32Error;
+            if (!EnablePrivilege(PrivilegeIncreaseQuota, out win32Error))
+                return MakeResult(MemoryArea.WorkingSet, win32Error,
+                    "无法启用 " + PrivilegeIncreaseQuota + "（需要管理员权限）");
+
+            var excluded = new HashSet<string>(excludedProcesses, StringComparer.OrdinalIgnoreCase);
+            int trimmed = 0;
+            int skipped = 0;
+            int denied = 0;
+
+            foreach (var process in Process.GetProcesses())
+            {
+                string name;
+                int pid;
+                try
+                {
+                    name = process.ProcessName;
+                    pid = process.Id;
+                }
+                catch
+                {
+                    // 进程在枚举过程中退出，视为不存在即可
+                    continue;
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+
+                if (excluded.Contains(name))
+                {
+                    skipped++;
+                    continue;
+                }
+
+                IntPtr handle = OpenProcess(ProcessSetQuota | ProcessQueryInformation, false, pid);
+                if (handle == IntPtr.Zero)
+                {
+                    denied++;
+                    continue;
+                }
+
+                try
+                {
+                    // 上下限都传 -1 表示让系统把该进程的工作集压到最小
+                    if (SetProcessWorkingSetSize(handle, new IntPtr(-1), new IntPtr(-1))) trimmed++;
+                    else denied++;
+                }
+                finally
+                {
+                    CloseHandle(handle);
+                }
+            }
+
+            string detail = "已收缩 " + trimmed + " 个进程，跳过排除 " + skipped + " 个";
+            if (denied > 0) detail += "，无权限 " + denied + " 个";
+
+            if (trimmed == 0 && denied > 0)
+                return MakeResult(MemoryArea.WorkingSet, unchecked((int)0xC0000022), detail);
+            return MakeResult(MemoryArea.WorkingSet, StatusSuccess, detail);
         }
 
         private static MemoryAreaResult CleanMemoryList(MemoryArea area, int command)
