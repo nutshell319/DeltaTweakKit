@@ -2,15 +2,15 @@
 /// 主界面：显卡型号伪装与还原、内存清理、只读系统体检三个功能区的布局与交互
 /// </summary>
 /// <remarks>
-/// 创建人：GPUNameSwitch项目组
+/// 创建人：DeltaTweakKit项目组
 /// 创建日期：2026-12-21
 /// 所属模块：DeltaTweakKit
 /// </remarks>
 /// <remarks>
 /// 版本变更记录：
-/// 2026-12-22  GPUNameSwitch项目组  新增系统体检区；伪装失败自动回滚；还原前冲突确认；恢复权限快照
-/// 2026-12-22  GPUNameSwitch项目组  移除 ICC 滤镜功能
-/// 2026-12-21  GPUNameSwitch项目组  初始版本，仅显卡型号伪装
+/// 2026-12-22  DeltaTweakKit项目组  新增系统体检区；伪装失败自动回滚；还原前冲突确认；恢复权限快照
+/// 2026-12-22  DeltaTweakKit项目组  移除 ICC 滤镜功能
+/// 2026-12-21  DeltaTweakKit项目组  初始版本，仅显卡型号伪装
 /// </remarks>
 using System;
 using System.Collections.Generic;
@@ -30,7 +30,7 @@ namespace DeltaTweakKit
     /// </remarks>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  新增 _healthButton、_healthBox 字段与 OnHealthCheck、TryRollbackSpoof 方法；OnSpoof、OnRestore 改为带回滚与冲突确认
+    /// 2026-12-22  DeltaTweakKit项目组  新增 _healthButton、_healthBox 字段与 OnHealthCheck、TryRollbackSpoof 方法；OnSpoof、OnRestore 改为带回滚与冲突确认
     /// </remarks>
     public class MainForm : Form
     {
@@ -145,7 +145,7 @@ namespace DeltaTweakKit
         /// </summary>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  新增系统体检区，窗口高度改为按屏幕可用高度自适应
+        /// 2026-12-22  DeltaTweakKit项目组  新增系统体检区，窗口高度改为按屏幕可用高度自适应
         /// </remarks>
         public MainForm()
         {
@@ -314,7 +314,7 @@ namespace DeltaTweakKit
         /// <param name="msg">要记录的文本</param>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，随字段改名同步
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，随字段改名同步
         /// </remarks>
         private void Log(string msg)
         {
@@ -328,7 +328,7 @@ namespace DeltaTweakKit
         /// <returns>分号后面的显示名称；输入不含分号时原样返回</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，补充参数与返回值说明
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，补充参数与返回值说明
         /// </remarks>
         private static string PrettyName(string raw)
         {
@@ -342,7 +342,7 @@ namespace DeltaTweakKit
         /// </summary>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，随字段改名同步
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，随字段改名同步
         /// </remarks>
         private void RefreshState()
         {
@@ -396,7 +396,7 @@ namespace DeltaTweakKit
         /// </summary>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，随字段改名同步
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，随字段改名同步
         /// </remarks>
         private void RefreshMemoryInfo()
         {
@@ -415,7 +415,7 @@ namespace DeltaTweakKit
         /// <param name="e">事件参数</param>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，随字段改名同步
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，随字段改名同步
         /// </remarks>
         private void OnCleanMemory(object sender, EventArgs e)
         {
@@ -458,7 +458,7 @@ namespace DeltaTweakKit
         /// <param name="e">事件参数</param>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private void OnHealthCheck(object sender, EventArgs e)
         {
@@ -485,7 +485,7 @@ namespace DeltaTweakKit
         /// 先写备份再动注册表：写入中途失败时备份里已经有完整的原始状态，回滚才有依据
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  备份补充写入值与权限快照；写入后回读校验；失败自动回滚
+        /// 2026-12-22  DeltaTweakKit项目组  备份补充写入值与权限快照；写入后回读校验；失败自动回滚
         /// </remarks>
         private void OnSpoof(object sender, EventArgs e)
         {
@@ -551,7 +551,7 @@ namespace DeltaTweakKit
         /// 回滚成功才删备份：回滚失败时备份是唯一还能还原的依据，必须保留
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private string TryRollbackSpoof(BackupInfo info, WriteContext context)
         {
@@ -586,7 +586,7 @@ namespace DeltaTweakKit
         /// 这种情况下默认保留现状，避免把驱动写入的新值覆盖成旧备份值
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  新增冲突确认与权限恢复；支持还原为删除原本不存在的值
+        /// 2026-12-22  DeltaTweakKit项目组  新增冲突确认与权限恢复；支持还原为删除原本不存在的值
         /// </remarks>
         private void OnRestore(object sender, EventArgs e)
         {

@@ -1,5 +1,9 @@
 # GPUNameSwitch 实施计划
 
+> **更名说明（2026-12-22）：** 项目已由 GPUNameSwitch 更名为 **DeltaTweakKit**，本地文件夹与 GitHub 仓库同步改名。
+> 本文保留撰写当时的旧名（命名空间、exe 名、仓库名、命令）作为历史记录，不再与当前工程一致；
+> 当前命名以 `README.md` 与 `src/` 为准。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 零依赖中文 GUI 工具：一键伪装 NVIDIA 显卡注册表显示型号（触发三角洲隐藏降载）、一键恢复，自动提权/权限接管/备份。
@@ -11,7 +15,7 @@
 **规格:** `docs/superpowers/specs/2026-12-21-gpunameswitch-design.md`
 （规格中"单文件 Program.cs"在计划中细化为按职责拆分的 5 个小文件，便于测试，行为不变。）
 
-**工作目录:** 所有命令在 `C:\Users\56562\Documents\Qoder\2026-12-21\68f240b1\GPUNameSwitch` 下执行（Git Bash）。
+**工作目录:** 所有命令在 `C:\programs\个人项目\DeltaTweakKit` 下执行（Git Bash；文件夹已于 2026-12-22 由 `GPUNameSwitch` 更名）。
 **编译器:** `/c/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe`
 **GitHub CLI:** 必须用完整路径 `"/c/Program Files/GitHub CLI/gh.exe"`（PATH 被旧 npm 同名包遮蔽）。
 

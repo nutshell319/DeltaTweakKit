@@ -3,13 +3,13 @@
 /// 全程只读取信息，不修改任何设置
 /// </summary>
 /// <remarks>
-/// 创建人：GPUNameSwitch项目组
+/// 创建人：DeltaTweakKit项目组
 /// 创建日期：2026-12-22
 /// 所属模块：DeltaTweakKit
 /// </remarks>
 /// <remarks>
 /// 版本变更记录：
-/// 2026-12-22  GPUNameSwitch项目组  初始版本，完成三项只读检测与结果分级
+/// 2026-12-22  DeltaTweakKit项目组  初始版本，完成三项只读检测与结果分级
 /// </remarks>
 using System;
 using System.Collections.Generic;
@@ -46,7 +46,7 @@ namespace DeltaTweakKit
     /// </summary>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  初始版本
+    /// 2026-12-22  DeltaTweakKit项目组  初始版本
     /// </remarks>
     public class HealthItem
     {
@@ -71,7 +71,7 @@ namespace DeltaTweakKit
     /// </summary>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  初始版本
+    /// 2026-12-22  DeltaTweakKit项目组  初始版本
     /// </remarks>
     public class VcRedistEntry
     {
@@ -91,7 +91,7 @@ namespace DeltaTweakKit
     /// </summary>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  初始版本
+    /// 2026-12-22  DeltaTweakKit项目组  初始版本
     /// </remarks>
     public class MemoryModuleInfo
     {
@@ -116,7 +116,7 @@ namespace DeltaTweakKit
     /// </summary>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  初始版本
+    /// 2026-12-22  DeltaTweakKit项目组  初始版本
     /// </remarks>
     public class PcieLinkRow
     {
@@ -160,7 +160,7 @@ namespace DeltaTweakKit
     /// </remarks>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  初始版本
+    /// 2026-12-22  DeltaTweakKit项目组  初始版本
     /// </remarks>
     public static class HealthCheck
     {
@@ -229,7 +229,7 @@ namespace DeltaTweakKit
         /// <returns>三项体检结论，顺序固定为 VC++ 运行库、内存频率、PCIe 链路；任何一项抛异常都不会影响其他项</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static IList<HealthItem> RunAll()
         {
@@ -246,7 +246,7 @@ namespace DeltaTweakKit
         /// <returns>该项体检结论</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static HealthItem CheckVcRedist()
         {
@@ -262,7 +262,7 @@ namespace DeltaTweakKit
         /// 只做提示不代为安装：卸载重装运行库会波及其他软件，必须由用户自己决定
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static HealthItem AnalyzeVcRedist(IList<VcRedistEntry> entries)
         {
@@ -309,7 +309,7 @@ namespace DeltaTweakKit
         /// <returns>该项体检结论</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static HealthItem CheckMemorySpeed()
         {
@@ -326,7 +326,7 @@ namespace DeltaTweakKit
         /// 因此低于标称时只能列出可能原因，不能断言某个档位一定存在或一定没开
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static HealthItem AnalyzeMemorySpeed(IList<MemoryModuleInfo> modules)
         {
@@ -378,7 +378,7 @@ namespace DeltaTweakKit
         /// <returns>该项体检结论；没有 nvidia-smi 或查询失败时为 Unknown</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static HealthItem CheckPcieLink()
         {
@@ -405,7 +405,7 @@ namespace DeltaTweakKit
         /// 显卡名称里万一带逗号，按固定下标取字段会整体错位
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static IList<PcieLinkRow> ParsePcieRows(string csv)
         {
@@ -442,7 +442,7 @@ namespace DeltaTweakKit
         /// <returns>该项体检结论；任一张显卡的链路上限低于 x8 时为 Warn</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static HealthItem AnalyzePcie(IList<PcieLinkRow> rows)
         {
@@ -477,7 +477,7 @@ namespace DeltaTweakKit
         /// <exception cref="ArgumentNullException">item 为 null 时抛出</exception>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static string FormatLine(HealthItem item)
         {
@@ -497,7 +497,7 @@ namespace DeltaTweakKit
         /// 单项失败不能影响其余项：体检是并列的三项，任何一项读不到都只影响它自己
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static HealthItem SafeRun(string title, Func<HealthItem> check)
         {
@@ -519,7 +519,7 @@ namespace DeltaTweakKit
         /// 64 位视图下同时读原生位置与 WOW6432Node 位置，才能拿到 x64 与 x86 两套运行库
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static IList<VcRedistEntry> ReadVcRedistEntries()
         {
@@ -540,7 +540,7 @@ namespace DeltaTweakKit
         /// <param name="into">结果列表</param>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static void CollectUninstall(RegistryKey baseKey, string subPath, IList<VcRedistEntry> into)
         {
@@ -567,7 +567,7 @@ namespace DeltaTweakKit
         /// <returns>内存条列表；查询失败时抛出异常，由调用方转成「检测失败」</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static IList<MemoryModuleInfo> ReadMemoryModules()
         {
@@ -593,7 +593,7 @@ namespace DeltaTweakKit
         /// <returns>可执行文件完整路径；两个常见位置都没有时返回 null</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static string FindNvidiaSmi()
         {
@@ -617,7 +617,7 @@ namespace DeltaTweakKit
         /// 错误流写满缓冲区会让进程卡死
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static string RunNvidiaSmi(string exePath)
         {
@@ -655,7 +655,7 @@ namespace DeltaTweakKit
         /// <returns>对应的整数；为 null 或无法解析时返回 0</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static int ToInt(object value)
         {
@@ -671,7 +671,7 @@ namespace DeltaTweakKit
         /// <returns>解析出的整数；无法解析时返回 0</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static int ParseIntOrZero(string text)
         {
@@ -689,7 +689,7 @@ namespace DeltaTweakKit
         /// <returns>体检结论</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static HealthItem MakeItem(string title, HealthLevel level, string text)
         {

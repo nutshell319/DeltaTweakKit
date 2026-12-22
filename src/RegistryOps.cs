@@ -3,14 +3,14 @@
 /// 以及在权限不足时提权并保留可还原的权限快照
 /// </summary>
 /// <remarks>
-/// 创建人：GPUNameSwitch项目组
+/// 创建人：DeltaTweakKit项目组
 /// 创建日期：2026-12-21
 /// 所属模块：DeltaTweakKit
 /// </remarks>
 /// <remarks>
 /// 版本变更记录：
-/// 2026-12-22  GPUNameSwitch项目组  改为优先直接写入、失败才提权；新增回读校验、删除值、权限快照读写
-/// 2026-12-21  GPUNameSwitch项目组  初始版本，读取并写入 DeviceDesc，权限不足时提权
+/// 2026-12-22  DeltaTweakKit项目组  改为优先直接写入、失败才提权；新增回读校验、删除值、权限快照读写
+/// 2026-12-21  DeltaTweakKit项目组  初始版本，读取并写入 DeviceDesc，权限不足时提权
 /// </remarks>
 using System;
 using System.Runtime.InteropServices;
@@ -127,7 +127,7 @@ namespace DeltaTweakKit
         /// <exception cref="InvalidOperationException">进程不是管理员或特权启用失败时抛出</exception>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，补充异常说明
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，补充异常说明
         /// </remarks>
         public static void EnableTakeOwnership()
         {
@@ -145,7 +145,7 @@ namespace DeltaTweakKit
         /// 只能靠随后的错误码 1300 判断，所以这里必须显式检查
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，补充错误码检查的必要性说明
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，补充错误码检查的必要性说明
         /// </remarks>
         private static void Enable(string name)
         {
@@ -183,7 +183,7 @@ namespace DeltaTweakKit
     /// </remarks>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  初始版本
+    /// 2026-12-22  DeltaTweakKit项目组  初始版本
     /// </remarks>
     public class WriteContext
     {
@@ -207,7 +207,7 @@ namespace DeltaTweakKit
     /// </remarks>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  新增 TryReadDeviceDesc、ReadSecuritySddl、DeleteDeviceDesc、RestoreSecuritySddl；WriteDeviceDesc 改为直接写优先并回读校验
+    /// 2026-12-22  DeltaTweakKit项目组  新增 TryReadDeviceDesc、ReadSecuritySddl、DeleteDeviceDesc、RestoreSecuritySddl；WriteDeviceDesc 改为直接写优先并回读校验
     /// </remarks>
     public static class RegistryWriter
     {
@@ -227,7 +227,7 @@ namespace DeltaTweakKit
         /// 区分「不存在」与「读失败」：还原逻辑需要知道原始值原本是否存在，才能决定写回还是删除
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本，取代只在值存在时才可用的 ReadDeviceDescRaw
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本，取代只在值存在时才可用的 ReadDeviceDescRaw
         /// </remarks>
         public static bool TryReadDeviceDesc(string subPath, out string value, out RegistryValueKind kind)
         {
@@ -254,7 +254,7 @@ namespace DeltaTweakKit
         /// 只取所有者与访问控制两部分：读取审核列表需要 SeSecurityPrivilege，没有必要为此再提权
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static string ReadSecuritySddl(string subPath)
         {
@@ -298,7 +298,7 @@ namespace DeltaTweakKit
         /// 因此只在直接写入被拒绝时才提权，并且必须先有权限快照
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本，改为直接写优先并新增回读校验
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本，改为直接写优先并新增回读校验
         /// </remarks>
         public static void WriteDeviceDesc(string subPath, string value, RegistryValueKind kind, WriteContext context)
         {
@@ -330,7 +330,7 @@ namespace DeltaTweakKit
         /// 用于还原「伪装前该值原本不存在」的备份；提权由调用方在还原流程里按备份记录处理
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static void DeleteDeviceDesc(string subPath)
         {
@@ -358,7 +358,7 @@ namespace DeltaTweakKit
         /// 逐字比对会误报失败；这里以是否抛异常作为成功判据
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static void RestoreSecuritySddl(string subPath, string sddl)
         {
@@ -387,7 +387,7 @@ namespace DeltaTweakKit
         /// <exception cref="UnauthorizedAccessException">当前权限无法写入时抛出</exception>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本，从原 WriteDeviceDesc 拆出
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本，从原 WriteDeviceDesc 拆出
         /// </remarks>
         private static void WriteOnce(string subPath, string value, RegistryValueKind kind)
         {
@@ -411,7 +411,7 @@ namespace DeltaTweakKit
         /// 没有权限快照就提权，等于留下工具自己都还原不掉的权限改动，所以宁可报错也不做
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static void EscalateAndRetry(string subPath, string value, RegistryValueKind kind, WriteContext context)
         {
@@ -437,7 +437,7 @@ namespace DeltaTweakKit
         /// 所以每次写入与删除后都必须回读
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         private static void VerifyDeviceDesc(string subPath, string expectedValue, RegistryValueKind expectedKind)
         {
@@ -459,7 +459,7 @@ namespace DeltaTweakKit
         /// 只在直接写入被拒绝时调用，调用前必须已有权限快照
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，补充调用前提说明
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，补充调用前提说明
         /// </remarks>
         private static void TakeOwnershipAndGrant(string subPath)
         {

@@ -3,14 +3,14 @@
 /// 并在还原前判断当前状态是否仍由本工具写入
 /// </summary>
 /// <remarks>
-/// 创建人：GPUNameSwitch项目组
+/// 创建人：DeltaTweakKit项目组
 /// 创建日期：2026-12-21
 /// 所属模块：DeltaTweakKit
 /// </remarks>
 /// <remarks>
 /// 版本变更记录：
-/// 2026-12-22  GPUNameSwitch项目组  备份新增「原本是否存在」「写入值」「权限快照」字段，新增还原前冲突判定
-/// 2026-12-21  GPUNameSwitch项目组  初始版本，仅记录原始型号与值类型
+/// 2026-12-22  DeltaTweakKit项目组  备份新增「原本是否存在」「写入值」「权限快照」字段，新增还原前冲突判定
+/// 2026-12-21  DeltaTweakKit项目组  初始版本，仅记录原始型号与值类型
 /// </remarks>
 using System;
 using System.IO;
@@ -28,7 +28,7 @@ namespace DeltaTweakKit
     /// </remarks>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  新增 Existed、AppliedValue、AppliedKind、SecuritySddl、AclChanged 字段
+    /// 2026-12-22  DeltaTweakKit项目组  新增 Existed、AppliedValue、AppliedKind、SecuritySddl、AclChanged 字段
     /// </remarks>
     [DataContract]
     public class BackupInfo
@@ -108,7 +108,7 @@ namespace DeltaTweakKit
     /// </remarks>
     /// <remarks>
     /// 本类变更记录：
-    /// 2026-12-22  GPUNameSwitch项目组  初始版本，承载 OriginalExisted 与 Decide
+    /// 2026-12-22  DeltaTweakKit项目组  初始版本，承载 OriginalExisted 与 Decide
     /// </remarks>
     public static class RestorePlanner
     {
@@ -124,7 +124,7 @@ namespace DeltaTweakKit
         /// 因此不能直接读 Existed 字段，否则老备份会被误判成「还原时删除该值」
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static bool OriginalExisted(BackupInfo backup)
         {
@@ -148,7 +148,7 @@ namespace DeltaTweakKit
         /// 先判原始状态再判冲突：用户可能已经手动改回原值，这种情况不该被当成「被别人改了」
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  初始版本
+        /// 2026-12-22  DeltaTweakKit项目组  初始版本
         /// </remarks>
         public static RestoreAction Decide(BackupInfo backup, bool currentExists, string currentValue, int currentKind)
         {
@@ -186,7 +186,7 @@ namespace DeltaTweakKit
         /// <exception cref="IOException">文件无法创建或写入时抛出</exception>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，随备份字段扩展同步注释
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，随备份字段扩展同步注释
         /// </remarks>
         public static void Save(string path, BackupInfo info)
         {
@@ -203,7 +203,7 @@ namespace DeltaTweakKit
         /// <exception cref="SerializationException">文件内容无法反序列化为备份记录时抛出</exception>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，随备份字段扩展同步注释
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，随备份字段扩展同步注释
         /// </remarks>
         public static BackupInfo Load(string path)
         {
@@ -229,7 +229,7 @@ namespace DeltaTweakKit
         /// 已有备份就拒绝伪装：重复伪装会把上一轮写入的型号当成「原始值」记进备份，还原就回不到真正的原始状态
         ///
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，补充拒绝理由说明
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，补充拒绝理由说明
         /// </remarks>
         public static string CheckCanSpoof(string backupPath)
         {
@@ -245,7 +245,7 @@ namespace DeltaTweakKit
         /// <returns>可以还原时返回 null；否则返回给用户看的拒绝原因</returns>
         /// <remarks>
         /// 本方法变更记录：
-        /// 2026-12-22  GPUNameSwitch项目组  无逻辑改动，补充返回值说明
+        /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，补充返回值说明
         /// </remarks>
         public static string CheckCanRestore(string backupPath)
         {
