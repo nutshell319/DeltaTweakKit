@@ -2,3 +2,5 @@
 *.dll
 backup.json
 gui_smoke.png
+gui_render.png
+memory_smoke.log

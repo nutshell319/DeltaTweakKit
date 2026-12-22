@@ -32,15 +32,22 @@ namespace DeltaTweakKit
         private Button restoreButton;
         private Label statusLabel;
         private TextBox logBox;
+
+        private Dictionary<MemoryArea, CheckBox> memChecks = new Dictionary<MemoryArea, CheckBox>();
+        private Label memInfoLabel;
+        private ProgressBar memBar;
+        private Button cleanButton;
+        private TextBox memResultBox;
+
         private List<GpuInfo> gpus = new List<GpuInfo>();
 
         public MainForm()
         {
-            Text = "DeltaTweakKit - 显卡型号伪装工具";
+            Text = "DeltaTweakKit - 显卡型号伪装 / 内存清理工具";
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(560, 380);
+            ClientSize = new Size(560, 672);
             Font = new Font("Microsoft YaHei UI", 9F);
 
             var gpuLabel = new Label();
@@ -87,19 +94,79 @@ namespace DeltaTweakKit
 
             logBox = new TextBox();
             logBox.Location = new Point(16, 170);
-            logBox.Size = new Size(528, 190);
+            logBox.Size = new Size(528, 130);
             logBox.Multiline = true;
             logBox.ReadOnly = true;
             logBox.ScrollBars = ScrollBars.Vertical;
             logBox.BackColor = Color.White;
 
+            var memTitle = new Label();
+            memTitle.Text = "内存清理";
+            memTitle.Location = new Point(16, 310);
+            memTitle.AutoSize = true;
+
+            var memHint = new Label();
+            memHint.Text = "清理后几秒内程序可能变慢，属正常现象；不会丢失数据。";
+            memHint.Location = new Point(16, 330);
+            memHint.AutoSize = true;
+            memHint.ForeColor = Color.Gray;
+
+            var memControls = new List<Control>();
+            memControls.Add(memTitle);
+            memControls.Add(memHint);
+
+            int row = 0;
+            foreach (var area in MemoryOps.AllAreas())
+            {
+                var box = new CheckBox();
+                box.Text = MemoryOps.GetAreaName(area);
+                box.AutoSize = true;
+                box.Checked = MemoryOps.IsDefaultChecked(area);
+                box.Location = new Point(row < 4 ? 16 : 296, 356 + (row % 4) * 24);
+                memChecks[area] = box;
+                memControls.Add(box);
+                row++;
+            }
+
+            memInfoLabel = new Label();
+            memInfoLabel.Location = new Point(16, 460);
+            memInfoLabel.Size = new Size(528, 24);
+
+            memBar = new ProgressBar();
+            memBar.Location = new Point(16, 486);
+            memBar.Size = new Size(528, 18);
+            memBar.Minimum = 0;
+            memBar.Maximum = 100;
+
+            cleanButton = new Button();
+            cleanButton.Text = "一键清理内存";
+            cleanButton.Location = new Point(16, 516);
+            cleanButton.Size = new Size(160, 30);
+
+            memResultBox = new TextBox();
+            memResultBox.Location = new Point(16, 556);
+            memResultBox.Size = new Size(528, 100);
+            memResultBox.Multiline = true;
+            memResultBox.ReadOnly = true;
+            memResultBox.ScrollBars = ScrollBars.Vertical;
+            memResultBox.BackColor = Color.White;
+
+            memControls.Add(memInfoLabel);
+            memControls.Add(memBar);
+            memControls.Add(cleanButton);
+            memControls.Add(memResultBox);
+
             spoofButton.Click += OnSpoof;
             restoreButton.Click += OnRestore;
+            cleanButton.Click += OnCleanMemory;
 
-            Controls.AddRange(new Control[] { gpuLabel, gpuCombo, statusLabel,
-                targetLabel, targetCombo, spoofButton, restoreButton, hint, logBox });
+            var all = new List<Control> { gpuLabel, gpuCombo, statusLabel,
+                targetLabel, targetCombo, spoofButton, restoreButton, hint, logBox };
+            all.AddRange(memControls);
+            Controls.AddRange(all.ToArray());
 
             RefreshState();
+            RefreshMemoryInfo();
         }
 
         private void Log(string msg)
@@ -157,6 +224,50 @@ namespace DeltaTweakKit
             {
                 statusLabel.Text = "✅ 原始状态";
                 statusLabel.ForeColor = Color.DarkGreen;
+            }
+        }
+
+        private void RefreshMemoryInfo()
+        {
+            var snap = MemoryOps.ReadMemory();
+            memInfoLabel.Text = "物理内存 " + MemoryOps.FormatBytes(snap.TotalBytes)
+                + "　已用 " + MemoryOps.FormatBytes(snap.UsedBytes)
+                + "　可用 " + MemoryOps.FormatBytes(snap.AvailBytes);
+            if (snap.TotalBytes > 0)
+                memBar.Value = (int)(snap.UsedBytes * 100 / snap.TotalBytes);
+        }
+
+        private void OnCleanMemory(object sender, EventArgs e)
+        {
+            var selected = new List<MemoryArea>();
+            foreach (var area in MemoryOps.AllAreas())
+                if (memChecks[area].Checked) selected.Add(area);
+
+            if (selected.Count == 0)
+            {
+                MessageBox.Show("请至少勾选一项要清理的内容。", "无法清理",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            cleanButton.Enabled = false;
+            try
+            {
+                var before = MemoryOps.ReadMemory();
+                memResultBox.Clear();
+                foreach (var area in selected)
+                {
+                    var result = MemoryOps.Clean(area);
+                    memResultBox.AppendText(DateTime.Now.ToString("HH:mm:ss") + "  "
+                        + MemoryOps.FormatResultLine(result) + Environment.NewLine);
+                }
+                memResultBox.AppendText(MemoryOps.FormatDelta(before, MemoryOps.ReadMemory())
+                    + Environment.NewLine);
+            }
+            finally
+            {
+                cleanButton.Enabled = true;
+                RefreshMemoryInfo();
             }
         }
 
