@@ -6,8 +6,7 @@ set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
   /out:DeltaTweakKit.exe ^
   /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll ^
   /r:System.Management.dll /r:System.Runtime.Serialization.dll ^
-  src\Program.cs src\MainForm.cs src\Backup.cs src\Detection.cs src\RegistryOps.cs ^
-  src\IccBackup.cs src\IccOps.cs
+  src\Program.cs src\MainForm.cs src\Backup.cs src\Detection.cs src\RegistryOps.cs
 if errorlevel 1 (
   echo Build FAILED
   exit /b 1
