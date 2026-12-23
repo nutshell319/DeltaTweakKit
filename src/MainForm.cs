@@ -8,6 +8,9 @@
 /// </remarks>
 /// <remarks>
 /// 版本变更记录：
+/// 2026-12-23  DeltaTweakKit项目组  内存清理页挪到首位，打开程序先看到内存占用
+/// 2026-12-23  DeltaTweakKit项目组  内存占用文字补上已用百分比，容量与占用改为两位小数
+/// 2026-12-23  DeltaTweakKit项目组  内存占用改为每秒刷新，不用等清理完才看到当前占用
 /// 2026-12-22  DeltaTweakKit项目组  体检扩到十四项，体检页由纯文本框改成卡片列表，新增汇总条与导出、复制
 /// 2026-12-22  DeltaTweakKit项目组  恢复 ICC 滤镜功能，新增第四个页面与三个事件处理方法
 /// 2026-12-22  DeltaTweakKit项目组  标题栏文字只留应用名，图标改由内嵌资源显式设置
@@ -36,11 +39,14 @@ namespace DeltaTweakKit
     /// 工具主窗口
     /// </summary>
     /// <remarks>
-    /// 界面按功能拆成四个页面：显卡型号伪装、内存清理、系统体检、ICC 滤镜，顶部用分段导航切换；
+    /// 界面按功能拆成四个页面：内存清理、显卡型号伪装、系统体检、ICC 滤镜，顶部用分段导航切换；
     /// 四页内容底边对齐到同一高度，窗口固定为刚好容纳最高一页的尺寸
     /// </remarks>
     /// <remarks>
     /// 本类变更记录：
+    /// 2026-12-23  DeltaTweakKit项目组  内存清理页与显卡型号伪装页互换下标，MemoryPageIndex 改为 0，页签标题顺序同步
+    /// 2026-12-23  DeltaTweakKit项目组  RefreshMemoryInfo 的两行占用文字各补一个已用百分比
+    /// 2026-12-23  DeltaTweakKit项目组  新增 MemoryRefreshMs、MemoryPageIndex 常量与 _memTimer、_currentPage 字段；新增 OnMemoryTick 方法，ShowPage 记录当前页并补刷一次
     /// 2026-12-22  DeltaTweakKit项目组  移除 _healthBox，新增 _healthExportButton、_healthCopyButton、_healthSummaryChip、_healthSummaryLabel、_healthList、_healthItems、_healthTime、_healthTitleFont、_healthRunning 字段；新增 ClearHealthRows、ShowHealthHint、AppendHealthRow、SetHealthSummary、OnExportHealth、OnCopyHealth 方法
     /// 2026-12-22  DeltaTweakKit项目组  新增 ICC 备份路径、确认文案与五个控件字段；新增 BuildIccPage、RefreshIccState、OnBrowseIcc、OnApplyIcc、OnRestoreIcc
     /// 2026-12-22  DeltaTweakKit项目组  五个按钮字段与 _navButtons 的类型由 Button 改为 RoundButton
@@ -103,6 +109,20 @@ namespace DeltaTweakKit
             "2. 不影响帧数，也不修改游戏文件；\n" +
             "3. 可随时用「一键恢复」还原。\n\n" +
             "确定继续吗？";
+
+        /// <summary>
+        /// 内存占用的刷新间隔（毫秒）
+        /// </summary>
+        /// <remarks>
+        /// 1000 毫秒：读一次内存只调 GlobalMemoryStatusEx，开销可以忽略，
+        /// 再快用户也读不出变化；再慢就失去「实时」的意义
+        /// </remarks>
+        private const int MemoryRefreshMs = 1000;
+
+        /// <summary>
+        /// 内存清理页的页面下标，与 BuildNavigation 里的页签顺序一致
+        /// </summary>
+        private const int MemoryPageIndex = 0;
 
         /// <summary>
         /// 显卡下拉框，列出检测到的 NVIDIA 显卡
@@ -193,6 +213,16 @@ namespace DeltaTweakKit
         /// 内存清理结果
         /// </summary>
         private TextBox _memResultBox;
+
+        /// <summary>
+        /// 内存占用定时刷新器
+        /// </summary>
+        private Timer _memTimer;
+
+        /// <summary>
+        /// 当前显示的页面下标，内存定时器只在内存页可见时刷新
+        /// </summary>
+        private int _currentPage;
 
         /// <summary>
         /// 一键体检按钮
@@ -340,6 +370,11 @@ namespace DeltaTweakKit
             RefreshState();
             RefreshMemoryInfo();
             RefreshIccState();
+
+            _memTimer = new Timer();
+            _memTimer.Interval = MemoryRefreshMs;
+            _memTimer.Tick += OnMemoryTick;
+            _memTimer.Start();
         }
 
         /// <summary>
@@ -358,7 +393,7 @@ namespace DeltaTweakKit
             nav.BackColor = Theme.Background;
 
             // 四个按钮各宽 132、间隔 8，合计 4*132 + 3*8 = 552，正好填满导航条
-            string[] titles = new string[] { "显卡型号伪装", "内存清理", "系统体检", "ICC 滤镜" };
+            string[] titles = new string[] { "内存清理", "显卡型号伪装", "系统体检", "ICC 滤镜" };
             for (int i = 0; i < titles.Length; i++)
             {
                 var button = new RoundButton();
@@ -382,18 +417,24 @@ namespace DeltaTweakKit
         /// <summary>
         /// 切换到指定页面，并同步页签按钮的选中态
         /// </summary>
-        /// <param name="index">页面下标，0 显卡型号伪装、1 内存清理、2 系统体检、3 ICC 滤镜</param>
+        /// <param name="index">页面下标，0 内存清理、1 显卡型号伪装、2 系统体检、3 ICC 滤镜</param>
         /// <remarks>
         /// 本方法变更记录：
+        /// 2026-12-23  DeltaTweakKit项目组  记录当前页面下标供定时刷新器判断；切到内存页时立即刷一次
+        /// 2026-12-23  DeltaTweakKit项目组  内存清理页挪到首位，下标说明随之调整
         /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，页面下标说明补上第四页
         /// </remarks>
         private void ShowPage(int index)
         {
+            _currentPage = index;
             for (int i = 0; i < _pages.Length; i++)
             {
                 _pages[i].Visible = i == index;
                 Theme.SetNavActive(_navButtons[i], i == index);
             }
+
+            // 定时器最多要等一个间隔才刷新，切页时先补一次，免得刚切过来看到的是旧数字
+            if (index == MemoryPageIndex) RefreshMemoryInfo();
         }
 
         /// <summary>
@@ -475,7 +516,7 @@ namespace DeltaTweakKit
         /// </remarks>
         private void BuildSpoofPage(Font titleFont)
         {
-            Panel page = CreatePage(0);
+            Panel page = CreatePage(1);
 
             var gpuCard = new CardPanel();
             gpuCard.Location = new Point(14, 0);
@@ -581,7 +622,7 @@ namespace DeltaTweakKit
         /// </remarks>
         private void BuildMemoryPage(Font titleFont)
         {
-            Panel page = CreatePage(1);
+            Panel page = CreatePage(0);
 
             var cleanCard = new CardPanel();
             cleanCard.Location = new Point(14, 0);
@@ -1324,6 +1365,7 @@ namespace DeltaTweakKit
         /// </summary>
         /// <remarks>
         /// 本方法变更记录：
+        /// 2026-12-23  DeltaTweakKit项目组  占用文字补上已用百分比，容量与占用改为两位小数
         /// 2026-12-22  DeltaTweakKit项目组  进度条换成 UsageBar，赋值方式不变
         /// 2026-12-22  DeltaTweakKit项目组  无逻辑改动，随字段改名同步
         /// </remarks>
@@ -1332,14 +1374,34 @@ namespace DeltaTweakKit
             var snap = MemoryOps.ReadMemory();
             _memInfoLabel.Text = "物理内存 " + MemoryOps.FormatBytes(snap.TotalBytes)
                 + "　已用 " + MemoryOps.FormatBytes(snap.UsedBytes)
+                + "（" + MemoryOps.FormatPercent(snap.UsedBytes, snap.TotalBytes) + "）"
                 + "　可用 " + MemoryOps.FormatBytes(snap.AvailBytes);
             _memVirtualLabel.Text = "虚拟内存 " + MemoryOps.FormatBytes(snap.TotalPageFileBytes)
                 + "　已用 " + MemoryOps.FormatBytes(snap.UsedPageFileBytes)
+                + "（" + MemoryOps.FormatPercent(snap.UsedPageFileBytes, snap.TotalPageFileBytes) + "）"
                 + "　可用 " + MemoryOps.FormatBytes(snap.AvailPageFileBytes);
             if (snap.TotalBytes > 0)
                 _memBar.Value = (int)(snap.UsedBytes * 100 / snap.TotalBytes);
             if (snap.TotalPageFileBytes > 0)
                 _memVirtualBar.Value = (int)(snap.UsedPageFileBytes * 100 / snap.TotalPageFileBytes);
+        }
+
+        /// <summary>
+        /// 定时器到点时刷新内存占用
+        /// </summary>
+        /// <param name="sender">事件源</param>
+        /// <param name="e">事件参数</param>
+        /// <remarks>
+        /// 只在内存页可见时刷新：其余三页看不到这两条进度条，
+        /// 白读一遍内存还会让别的页面跟着重绘
+        ///
+        /// 本方法变更记录：
+        /// 2026-12-23  DeltaTweakKit项目组  初始版本，内存占用改为实时刷新
+        /// </remarks>
+        private void OnMemoryTick(object sender, EventArgs e)
+        {
+            if (_currentPage != MemoryPageIndex) return;
+            RefreshMemoryInfo();
         }
 
         /// <summary>

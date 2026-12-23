@@ -228,9 +228,39 @@ namespace DeltaTweakKit
             return snapshot;
         }
 
+        /// <summary>
+        /// 把字节数格式化成带单位的 GB 文本
+        /// </summary>
+        /// <param name="bytes">字节数</param>
+        /// <returns>形如「15.36 GB」的文本，保留两位小数</returns>
+        /// <remarks>
+        /// 保留两位小数：内存占用的变化常常在几十 MB 量级，一位小数时同一秒内看不出变化，
+        /// 定时刷新后数字像是没动
+        ///
+        /// 本方法变更记录：
+        /// 2026-12-23  DeltaTweakKit项目组  小数位由一位改为两位
+        /// </remarks>
         public static string FormatBytes(long bytes)
         {
-            return (bytes / 1073741824.0).ToString("F1", CultureInfo.InvariantCulture) + " GB";
+            return (bytes / 1073741824.0).ToString("F2", CultureInfo.InvariantCulture) + " GB";
+        }
+
+        /// <summary>
+        /// 把「部分占总量」的比例格式化成百分比文本
+        /// </summary>
+        /// <param name="part">部分值，通常是已用字节数</param>
+        /// <param name="total">总量，为 0 时无法计算</param>
+        /// <returns>形如「89.8%」的文本；总量为 0 时返回「--%」</returns>
+        /// <remarks>
+        /// 保留一位小数：整数百分比在占用接近满载时几乎不动，看不出清理前后的差别
+        ///
+        /// 本方法变更记录：
+        /// 2026-12-23  DeltaTweakKit项目组  初始版本，内存占用文字补上百分比
+        /// </remarks>
+        public static string FormatPercent(long part, long total)
+        {
+            if (total <= 0) return "--%";
+            return (part * 100.0 / total).ToString("F1", CultureInfo.InvariantCulture) + "%";
         }
 
         public static string DescribeNtStatus(int status)
